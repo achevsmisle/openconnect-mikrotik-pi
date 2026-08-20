@@ -20,8 +20,11 @@ set -o pipefail
 : "${OC_CONTAINER_CUSTOM_ROUTE_IPV6:=0}"
 : "${OC_CONTAINER_IFACE_NAME:=auto}"
 : "${OC_DISABLE_IPV6:=0}"
+: "${OC_MASQUERADE:=1}"
+: "${OC_MASQUERADE_IPV6:=0}"
 # apply container kernel opts
 sysctl -p >/dev/null
+
 
 # Params check & formatting
 check_params() {
@@ -37,7 +40,23 @@ check_params() {
     [ -n "${OC_USERGROUP}" ] && OC_USERGROUP="--usergroup=${OC_USERGROUP}" || OC_USERGROUP=""
     [ -n "${OC_SERVERCERT_FINGERPRINT}" ] && OC_SERVERCERT_FINGERPRINT="--servercert=${OC_SERVERCERT_FINGERPRINT}" || OC_SERVERCERT_FINGERPRINT=""
     [ "${OC_NO_SYSTEM_TRUST}" = "1" ] && OC_NO_SYSTEM_TRUST='--no-system-trust' || OC_NO_SYSTEM_TRUST=""
-    [ -n "${OC_CAFILE}" ] && OC_CAFILE="--cafile=${OC_CAFILE}" || OC_CAFILE=""
+    if [ -n "${OC_CAFILE}" ]; then
+        case "${OC_CAFILE}" in
+            /*) OC_CAFILE_PATH="${OC_CAFILE}" ;;
+            *)
+                if [ -f "/certs/${OC_CAFILE}" ]; then
+                    OC_CAFILE_PATH="/certs/${OC_CAFILE}"
+                elif [ -f "/etc/ssl/certs/${OC_CAFILE}" ]; then
+                    OC_CAFILE_PATH="/etc/ssl/certs/${OC_CAFILE}"
+                else
+                    OC_CAFILE_PATH="/certs/${OC_CAFILE}"
+                fi
+                ;;
+        esac
+        OC_CAFILE="--cafile=${OC_CAFILE_PATH}"
+    else
+        OC_CAFILE=""
+    fi
     [ "${OC_NO_DTLS}" = "1" ] && OC_NO_DTLS='--no-dtls' || OC_NO_DTLS=""
     [ -n "${OC_MTU}" ] && OC_MTU="--mtu=${OC_MTU}"
     [ -n "${OC_BASE_MTU}" ] && OC_BASE_MTU="--mtu=${OC_BASE_MTU}"
@@ -81,15 +100,37 @@ conc_params() {
         ${OC_SERVER}${OC_CAMOUFLAGE_SECRET}"
 }
 
-# iptables setup 
-iptables_setup() {
-    iptables -P INPUT ACCEPT
-    iptables -P FORWARD ACCEPT
-    iptables -P OUTPUT ACCEPT
-    ip6tables -P INPUT ACCEPT
-    ip6tables -P FORWARD ACCEPT
-    ip6tables -P OUTPUT ACCEPT
-    echo "iptables all ACCEPT is set"
+# Certificates setup
+setup_certificates() {
+    # If custom .crt certificates are placed in /usr/local/share/ca-certificates, update trust store
+    if ls /usr/local/share/ca-certificates/*.crt >/dev/null 2>&1; then
+        echo "[Certificates] Updating CA certificates from /usr/local/share/ca-certificates..."
+        update-ca-certificates >/dev/null 2>&1 || true
+    fi
+}
+
+# nftables setup
+nftables_setup() {
+    if ! command -v nft >/dev/null 2>&1; then
+        echo "[nftables] nft command not found!"
+        return 1
+    fi
+
+    if [ "${OC_MASQUERADE}" = "1" ]; then
+        echo "[nftables] Setting up IPv4 NAT masquerade on ${OC_IFACE_NAME}..."
+        nft add table ip nat 2>/dev/null || true
+        nft add chain ip nat postrouting '{ type nat hook postrouting priority srcnat; }' 2>/dev/null || true
+        nft add rule ip nat postrouting oifname "${OC_IFACE_NAME}" masquerade 2>/dev/null || true
+    fi
+
+    if [ "${OC_DISABLE_IPV6}" != "1" ] && [ "${OC_MASQUERADE_IPV6}" = "1" ]; then
+        echo "[nftables] Setting up IPv6 NAT masquerade on ${OC_IFACE_NAME}..."
+        nft add table ip6 nat 2>/dev/null || true
+        nft add chain ip6 nat postrouting '{ type nat hook postrouting priority srcnat; }' 2>/dev/null || true
+        nft add rule ip6 nat postrouting oifname "${OC_IFACE_NAME}" masquerade 2>/dev/null || true
+    fi
+
+    echo "[nftables] Firewall rules setup complete"
 }
 
 # IPv6 forwarding setup
@@ -321,9 +362,10 @@ if [ "${1:-}" = "--supervise-openconnect" ]; then
     exit 0
 fi
 
+setup_certificates
 check_params
 conc_params
-iptables_setup || echo "iptables rules setup error!"
+nftables_setup || echo "[nftables] Rules setup error!"
 ipv6_forwarding_switch
 trap cleanup EXIT
 trap shutdown INT TERM HUP QUIT

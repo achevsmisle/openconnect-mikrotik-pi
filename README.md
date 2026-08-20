@@ -30,9 +30,11 @@ Functionality is tested against `1.6` or `latest` tag.
 | `OC_PFS`                    | No       | Perfect Forward Secrecy flag                                   | `0`             | 0,1    | Enables the `--pfs` option for OpenConnect    |
 | `OC_SERVERCERT_FINGERPRINT` | No       | Server certificate fingerprint                                 | Not set         | hash   | Optional, for server certificate verification. Look in openconnect man for `--servercert` option |
 | `OC_NO_SYSTEM_TRUST`        | No       | Flag to disable trust in system certificates (0 - off, 1 - on) | Not set         | 0,1    | Enables `--no-system-trust`                   |
-| `OC_CAFILE`                 | No       | Server CA absolute file path                                   | Not set         | string | Optional, if a custom CA is used              |
+| `OC_CAFILE`                 | No       | Server CA file path (relative to `/certs/` or absolute path)   | Not set         | string | Optional, if a custom CA is used              |
 | `OC_NO_DTLS`                | No       | Disable DTLS (Additional UDP secure tunnel)                    | `0`             | 0,1    | Enables `--no-dtls`                           |
 | `OC_DISABLE_IPV6`           | No       | Do not advertise IPv6 capability to server.  | `0` | 0,1 | *Also applies `sysctl -w net.ipv6.conf.default.forwarding=0 net.ipv6.conf.all.forwarding=0` |
+| `OC_MASQUERADE`             | No       | Enable IPv4 NAT masquerade on `OC_IFACE_NAME` via `nftables`   | `1`             | 0,1    | Enabled by default for RouterOS / LAN routing |
+| `OC_MASQUERADE_IPV6`        | No       | Enable IPv6 NAT masquerade on `OC_IFACE_NAME` via `nftables`   | `0`             | 0,1    | Requires IPv6 enabled (`OC_DISABLE_IPV6=0`)   |
 | `OC_MTU`                    | No       | Set the MTU for your connection                                | `1436`          | integer | sets the `--mtu VALUE` option                |
 | `OC_CAMOUFLAGE_SECRET`      | No       | Set the camouflage secret (will be appended to server address as `https://your.domain.net/?your_secret`) | Not set  | string | Any valid value |
 | `OC_DEFAULT_ROUTE`          | No       | Set the default IPv4/IPv6 route to tunnel                      | `1`             | 0,1     | Must be enabled on Mikrotik devices. You can disable it on any other platform, where you control the kernel.  |
@@ -47,18 +49,25 @@ Functionality is tested against `1.6` or `latest` tag.
 >* If it finds > 1 (or no one) - ~~violators will be shot, survivors will be shot again~~ no routes will be added.
 >* Also if you set the wrong name, it will not crash the container. Just...no routes will be added.
 
+## Certificates (Let's Encrypt & Custom CA)
+
+- Standard trusted CA certificates (including Let's Encrypt / ISRG Root X1) are built into the image and trusted by default.
+- If you use a custom CA, you can:
+  - Mount it into `/certs/` and specify `OC_CAFILE=your_ca.crt`, or
+  - Mount it into `/usr/local/share/ca-certificates/` (with `.crt` extension) — it will be automatically added to the system trust store on startup.
+
 ## RouterOS
 
-- Container establishes connection with ocserv and shutdown correctly.
+- Container establishes connection with ocserv and shuts down correctly.
+- Automatic IPv4 masquerading is configured via `nftables` inside the container (`OC_MASQUERADE=1` by default), allowing traffic forwarded from RouterOS LAN to be NATed out through the VPN tunnel.
 - Traffic passes to server through tunnel.
-- It just works. Even with NAT66. 
+- It just works. Even with NAT66.
 
-### Warning
+### RouterOS Setup Notes
 
-> - On mikrotik devices you should set routing manually!
-> - For mikrotik devices you should apply the default route to your client (mikrotik) on VPN server, or do it there globally for all clients.
-> RouterOS docker  implementation forbids firewall rules addition - you can't masquerade inside the container.
-> - Other firewall rules (forwarding) also should be set in RouterOS.
+> - On Mikrotik devices, route the target subnets or traffic to the container's IP address (e.g. `/ip/route add dst-address=... gateway=<container_ip>`).
+> - For Mikrotik devices you should apply the default route to your client (Mikrotik) on VPN server, or do it there globally for all clients.
+> - Forwarding firewall rules in RouterOS should allow traffic to/from the container interface.
 
 # Last warning
 
