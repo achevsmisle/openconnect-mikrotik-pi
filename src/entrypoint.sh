@@ -43,6 +43,7 @@ check_params() {
     [ -n "${OC_BASE_MTU}" ] && OC_BASE_MTU="--mtu=${OC_BASE_MTU}"
     [ "${OC_DISABLE_IPV6}" = "1" ] && OC_DISABLE_IPV6_OPT='--disable-ipv6' || OC_DISABLE_IPV6_OPT=""
     [ -n "${OC_CAMOUFLAGE_SECRET}" ] && OC_CAMOUFLAGE_SECRET="/?${OC_CAMOUFLAGE_SECRET}" || OC_CAMOUFLAGE_SECRET=""
+    [ -n "${OC_RESOLVE}" ] && OC_RESOLVE="--resolve=${OC_RESOLVE}" || OC_RESOLVE=""
     if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" != "0" ] || [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV6}" != "0" ]; then
         if [ "${OC_CONTAINER_IFACE_NAME}" = "auto" ]; then
             echo "[Openconnect container notice] OC_CONTAINER_IFACE_NAME was empty, fallback to 'auto'"
@@ -78,6 +79,7 @@ conc_params() {
         ${OC_BASE_MTU} \
         ${LOGLEVEL} \
         ${OC_PFS} \
+        ${OC_RESOLVE} \
         ${OC_SERVER}${OC_CAMOUFLAGE_SECRET}"
 }
 

@@ -39,6 +39,7 @@ Functionality is tested against `1.6` or `latest` tag.
 | `OC_CONTAINER_CUSTOM_ROUTE_IPV4` | No  | Space separated IPv4 subnet list in CIDR notation. Routes to them will be added via dev `OC_CONTAINER_IFACE_NAME`  | `0` | string | Use this if you need.  |
 | `OC_CONTAINER_CUSTOM_ROUTE_IPV6` | No  |  Space separated IPv4 subnet list. Routes to them will be added via dev `OC_CONTAINER_IFACE_NAME`  | `0` | string | Use this if you need. |
 | `OC_CONTAINER_IFACE_NAME`   | it depends=) | Container network interface name (which leads to your net). It is strongly recommended to set this variable if you use `OC_CONTAINER_CUSTOM_ROUTE_IPV4`, `OC_CONTAINER_CUSTOM_ROUTE_IPV6` or both | `auto` | sting | **Yes, it has some fallback |
+| `OC_RESOLVE`                | No       | `--resolve=HOST:IP` option of the openconnect                  | Not set         | string  | Use IP when connecting to HOST (format is `HOST:IP`) |
 
 > \* I like IPv6, but if you don't need it or don't know what it is, just disable it using the appropriate env variable.
 
