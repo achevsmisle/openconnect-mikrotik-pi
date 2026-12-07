@@ -2,7 +2,6 @@
 # set error handling
 set -o errexit
 set -o pipefail
-set -x
 
 # defaults
 : "${OC_PIDFILE:=/var/run/openconnect.pid}"
