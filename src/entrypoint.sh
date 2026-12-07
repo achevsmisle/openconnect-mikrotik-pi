@@ -235,6 +235,19 @@ add_custom_routes() {
     return 0
 }
 
+preserve_oc_server_routes () {
+    _oc_server_addr_v4=$(nslookup -type=a "${OC_SNI}" | grep -A 3 "answer" | grep "Address:" | cut -f 2 -d " " || true)
+    _oc_server_addr_v6=$(nslookup -type=aaaa "${OC_SNI}" | grep -A 3 "answer" | grep "Address:" | cut -f 2 -d " " || true)
+    _def_route_orig_v4=$(ip route show | grep -m 1 "default" | cut -f "3-5" -d " " || true)
+    _def_route_orig_v6=$(ip -6 route show | grep -m 1 "default" | cut -f "3-5" -d " " || true)
+    if [ $(expr length "$_oc_server_addr_v4") -gt 0 ] && [ $(expr length "$_def_route_orig_v4") -gt 0 ]; then
+        ip route add "${_oc_server_addr_v4}" via "${_def_route_orig_v4}"
+    fi
+    if [ "${OC_DISABLE_IPV6}" -eq 0 ] && [ $(expr length "$_oc_server_addr_v6") -gt 0 ] && [ $(expr length "$_def_route_orig_v6") -gt 0 ]; then
+        ip -6 route add "${_oc_server_addr_v6}" via "${_def_route_orig_v6}"
+    fi
+}
+
 add_default_routes () {
     if [ "${OC_DEFAULT_ROUTE}" = "1" ]; then
         if [ -n "${tun_ipv4}" ]; then
@@ -328,6 +341,7 @@ check_params
 conc_params
 iptables_setup || echo "iptables rules setup error!"
 ipv6_forwarding_switch
+preserve_oc_server_routes
 trap cleanup EXIT
 trap shutdown INT TERM HUP QUIT
 start_openconnect
