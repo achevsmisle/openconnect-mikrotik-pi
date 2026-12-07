@@ -209,6 +209,7 @@ add_custom_routes() {
         printf "Next hop for IPv6 routes is not set in OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP.\nNo custom IPv6 routes will be added.\n"
         return 0
     fi
+    local_iface_detection
     if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" != "0" ]; then
         _ipv4_added=""
         for prefix in $OC_CONTAINER_CUSTOM_ROUTE_IPV4; do
