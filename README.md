@@ -37,7 +37,9 @@ Functionality is tested against `1.6` or `latest` tag.
 | `OC_CAMOUFLAGE_SECRET`      | No       | Set the camouflage secret (will be appended to server address as `https://your.domain.net/?your_secret`) | Not set  | string | Any valid value |
 | `OC_DEFAULT_ROUTE`          | No       | Set the default IPv4/IPv6 route to tunnel                      | `1`             | 0,1     | Must be enabled on Mikrotik devices. You can disable it on any other platform, where you control the kernel.  |
 | `OC_CONTAINER_CUSTOM_ROUTE_IPV4` | No  | Space separated IPv4 subnet list in CIDR notation. Routes to them will be added via dev `OC_CONTAINER_IFACE_NAME`  | `0` | string | Use this if you need.  |
+| `OC_CONTAINER_CUSTOM_ROUTE_IPV4_NEXTHOP` | it depends=) | Custom IPv4 route next hop (e.g. `via` what address we will reach the target). Single IPv4 address in CIDR notation.  | Not set | string | Necessary if `OC_CONTAINER_CUSTOM_ROUTE_IPV4` is set |
 | `OC_CONTAINER_CUSTOM_ROUTE_IPV6` | No  |  Space separated IPv4 subnet list. Routes to them will be added via dev `OC_CONTAINER_IFACE_NAME`  | `0` | string | Use this if you need. |
+| `OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP` | it depends=) | Custom IPv6 route next hop (e.g. `via` what address we will reach the target). Single IPv6 address in CIDR notation.  | Not set | string | Necessary if `OC_CONTAINER_CUSTOM_ROUTE_IPV6` is set |
 | `OC_CONTAINER_IFACE_NAME`   | it depends=) | Container network interface name (which leads to your net). It is strongly recommended to set this variable if you use `OC_CONTAINER_CUSTOM_ROUTE_IPV4`, `OC_CONTAINER_CUSTOM_ROUTE_IPV6` or both | `auto` | sting | **Yes, it has some fallback |
 | `OC_RESOLVE`                | No       | `--resolve=HOST:IP` option of the openconnect                  | Not set         | string  | Use IP when connecting to HOST (format is `HOST:IP`) |
 
