@@ -6,7 +6,7 @@
 
 This Docker image is designed to run `openconnect` on Mikrotik devices, single-board computers (e.g., Raspberry Pi), and includes a build for the `amd64` architecture. The entrypoint script configures a VPN connection using OpenConnect based on environment variables provided at runtime. Below is a table listing all expected environment variables with their descriptions, default values, notes, and whether they are required.
 
-Functionality is tested against `1.6` or `latest` tag.
+Functionality is tested against `1.8` or `latest` tag.
 
 ## Environment Variables Table
 
