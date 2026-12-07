@@ -174,18 +174,7 @@ wait_for_ips() {
     return 0
 }
 
-add_custom_routes() {
-    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" = "0" ] && [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV6}" = "0" ]; then
-        return 0
-    fi
-    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" != "0" ] && [ -z "${OC_CONTAINER_CUSTOM_ROUTE_IPV4_NEXTHOP}" ]; then
-        printf "Next hop for IPv4 routes is not set in OC_CONTAINER_CUSTOM_ROUTE_IPV4_NEXTHOP.\nNo custom IPv4 routes will be added.\n"
-        return 0
-    fi
-    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV6}" != "0" ] && [ -z "${OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP}" ]; then
-        printf "Next hop for IPv6 routes is not set in OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP.\nNo custom IPv6 routes will be added.\n"
-        return 0
-    fi
+local_iface_detection() {
     if [ "${OC_CONTAINER_IFACE_NAME}" = "auto" ]; then
         _ifaces=$(ip -br link | awk '{print $1}' | grep -Ev "lo|${OC_IFACE_NAME}") || true
         _iface_count=$(echo "$_ifaces" | grep -c '^')
@@ -206,7 +195,20 @@ add_custom_routes() {
             local_iface="${local_iface%%@*}"
         fi
     fi
+}
 
+add_custom_routes() {
+    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" = "0" ] && [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV6}" = "0" ]; then
+        return 0
+    fi
+    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" != "0" ] && [ -z "${OC_CONTAINER_CUSTOM_ROUTE_IPV4_NEXTHOP}" ]; then
+        printf "Next hop for IPv4 routes is not set in OC_CONTAINER_CUSTOM_ROUTE_IPV4_NEXTHOP.\nNo custom IPv4 routes will be added.\n"
+        return 0
+    fi
+    if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV6}" != "0" ] && [ -z "${OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP}" ]; then
+        printf "Next hop for IPv6 routes is not set in OC_CONTAINER_CUSTOM_ROUTE_IPV6_NEXTHOP.\nNo custom IPv6 routes will be added.\n"
+        return 0
+    fi
     if [ "${OC_CONTAINER_CUSTOM_ROUTE_IPV4}" != "0" ]; then
         _ipv4_added=""
         for prefix in $OC_CONTAINER_CUSTOM_ROUTE_IPV4; do
@@ -341,6 +343,7 @@ check_params
 conc_params
 iptables_setup || echo "iptables rules setup error!"
 ipv6_forwarding_switch
+local_iface_detection
 preserve_oc_server_routes
 trap cleanup EXIT
 trap shutdown INT TERM HUP QUIT
